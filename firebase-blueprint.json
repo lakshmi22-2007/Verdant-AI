@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account preferences and profile settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 180 },
+        "defaultLocation": { "type": "string", "maxLength": 100 },
+        "temperatureUnit": { "type": "string", "enum": ["C", "F"] },
+        "reminderLeadHours": { "type": "integer" },
+        "showScientificNames": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "temperatureUnit", "updatedAt"]
+    },
+    "PlantProfile": {
+      "title": "PlantProfile",
+      "description": "Registered plant digital twin profile and current composite state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "species": { "type": "string", "maxLength": 120 },
+        "scientificName": { "type": "string", "maxLength": 140 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "dateAdded": { "type": "string", "maxLength": 64 },
+        "location": { "type": "string", "maxLength": 160 },
+        "estimatedAgeMonths": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "environmentalPreferences": { "type": "object" },
+        "currentTwinState": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "species", "scientificName", "imageUrl", "location", "environmentalPreferences", "currentTwinState", "createdAt", "updatedAt"]
+    },
+    "PlantObservation": {
+      "title": "PlantObservation",
+      "description": "Historical visual observation and structured AI analysis linked to a plant twin.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "visibleSymptoms": { "type": "array" },
+        "observations": { "type": "array" },
+        "hypotheses": { "type": "array" },
+        "uncertaintyNotes": { "type": "string", "maxLength": 1200 },
+        "aiAnalysis": { "type": "object" },
+        "healthEstimate": { "type": "number" },
+        "confidence": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["low", "moderate", "high"] },
+        "source": { "type": "string", "enum": ["live_gemini", "live_gemini_plus_plantnet", "demo_mode", "user_input"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plantId", "healthEstimate", "confidence", "riskLevel", "source", "createdAt"]
+    },
+    "CareLog": {
+      "title": "CareLog",
+      "description": "Recorded watering, misting, fertilizing, pruning, repotting, relocation, or inspection event.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activityType": { "type": "string", "enum": ["watering", "misting", "fertilizing", "pruning", "repotting", "relocation", "inspection"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "quantityMl": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plantId", "activityType", "notes", "createdAt"]
+    },
+    "EnvironmentLog": {
+      "title": "EnvironmentLog",
+      "description": "Temperature, humidity, soil moisture, and light context reading.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "temperatureC": { "type": "number" },
+        "humidityPct": { "type": "number" },
+        "soilMoisturePct": { "type": "number" },
+        "lightLevel": { "type": "string", "enum": ["low", "medium_indirect", "bright_indirect", "direct_sun"] },
+        "weatherSummary": { "type": "string", "maxLength": 160 },
+        "locationLabel": { "type": "string", "maxLength": 160 },
+        "source": { "type": "string", "enum": ["sensor", "user_input", "ai_estimate", "weather_api", "demo_seed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plantId", "temperatureC", "humidityPct", "source", "createdAt"]
+    },
+    "GuardianAlert": {
+      "title": "GuardianAlert",
+      "description": "Predictive environmental risk alert generated by the rule engine.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 160 },
+        "severity": { "type": "string", "enum": ["low", "moderate", "high"] },
+        "reason": { "type": "string", "maxLength": 800 },
+        "supportingObservations": { "type": "array" },
+        "recommendedAction": { "type": "string", "maxLength": 800 },
+        "confidence": { "type": "number" },
+        "uncertaintyNote": { "type": "string", "maxLength": 600 },
+        "dataSource": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "acknowledged", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plantId", "category", "title", "severity", "reason", "recommendedAction", "status", "createdAt", "updatedAt"]
+    },
+    "SimulationResult": {
+      "title": "SimulationResult",
+      "description": "Saved hypothetical What-If simulation record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scenario": { "type": "string", "maxLength": 64 },
+        "scenarioLabel": { "type": "string", "maxLength": 120 },
+        "inputs": { "type": "object" },
+        "currentConditions": { "type": "object" },
+        "trajectory": { "type": "array" },
+        "outcomeSummary": { "type": "string", "maxLength": 800 },
+        "riskShift": { "type": "string", "enum": ["improved", "unchanged", "elevated", "critical"] },
+        "riskChanges": { "type": "array" },
+        "recommendedAction": { "type": "string", "maxLength": 800 },
+        "uncertaintyDisclaimer": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plantId", "scenario", "inputs", "trajectory", "riskShift", "createdAt"]
+    },
+    "ConversationThread": {
+      "title": "ConversationThread",
+      "description": "Scoped AI Copilot conversation thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "messages": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "messages", "updatedAt"]
+    },
+    "GrowthJournalEntry": {
+      "title": "GrowthJournalEntry",
+      "description": "Chronological growth journal photo and note entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "activityType": { "type": "string", "maxLength": 40 },
+        "leafCountEstimate": { "type": "integer" },
+        "heightCm": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plantId", "notes", "activityType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings isolated per owner."
+    },
+    "/plants/{plantId}": {
+      "schema": { "$ref": "#/entities/PlantProfile" },
+      "description": "Registered plant digital twins owned by a single user."
+    },
+    "/observations/{observationId}": {
+      "schema": { "$ref": "#/entities/PlantObservation" },
+      "description": "Historical plant observations and AI scan outputs."
+    },
+    "/careLogs/{careLogId}": {
+      "schema": { "$ref": "#/entities/CareLog" },
+      "description": "Logged watering, misting, fertilizing, and care events."
+    },
+    "/environmentLogs/{environmentLogId}": {
+      "schema": { "$ref": "#/entities/EnvironmentLog" },
+      "description": "Indoor/weather environmental readings per plant."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/GuardianAlert" },
+      "description": "Predictive environmental risk alerts and status."
+    },
+    "/simulations/{simulationId}": {
+      "schema": { "$ref": "#/entities/SimulationResult" },
+      "description": "Saved What-If future simulation runs."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ConversationThread" },
+      "description": "Plant AI Copilot conversation threads."
+    },
+    "/growthJournal/{entryId}": {
+      "schema": { "$ref": "#/entities/GrowthJournalEntry" },
+      "description": "Growth journal entries with optional photo references."
+    }
+  }
+}

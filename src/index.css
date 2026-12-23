@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest-950: #071A13;
+  --color-forest-900: #0D261C;
+  --color-forest-850: #113024;
+  --color-forest-800: #163B2C;
+  --color-emerald-brand: #16A36A;
+  --color-lime-accent: #9BE564;
+  --color-botanical-text: #F4F8F3;
+  --color-botanical-muted: #9BAE9F;
+  --color-botanical-warn: #F5B942;
+  --color-botanical-danger: #F16C6C;
+}
+
+@layer base {
+  html {
+    background-color: #071A13;
+    color: #F4F8F3;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #071A13;
+    color: #F4F8F3;
+    overflow-x: clip;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle glass surface for overlays and feature panels */
+.verdant-surface {
+  background-color: rgba(13, 38, 28, 0.78);
+  border: 1px solid rgba(155, 229, 100, 0.11);
+  backdrop-filter: blur(12px);
+}
+
+.verdant-surface-solid {
+  background-color: #0D261C;
+  border: 1px solid rgba(244, 248, 243, 0.08);
+}
+
+.verdant-hairline {
+  border-color: rgba(244, 248, 243, 0.08);
+}
+
+/* Custom subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #071A13;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(155, 174, 159, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 229, 100, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

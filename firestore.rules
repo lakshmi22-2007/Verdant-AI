@@ -1,0 +1,310 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny everything unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidTimestampString(val) {
+      return val is string && val.size() >= 10 && val.size() <= 64;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumberRange(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidBoundedList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'temperatureUnit', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'defaultLocation',
+          'temperatureUnit', 'reminderLeadHours', 'showScientificNames',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && isOptionalBoundedString(data, 'email', 180)
+        && isOptionalBoundedString(data, 'defaultLocation', 100)
+        && data.temperatureUnit in ['C', 'F']
+        && isOptionalNumberRange(data, 'reminderLeadHours', 0, 168)
+        && (!('showScientificNames' in data) || data.showScientificNames is bool)
+        && (!('createdAt' in data) || isValidTimestampString(data.createdAt))
+        && isValidTimestampString(data.updatedAt);
+    }
+
+    function isValidPlantProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'species', 'scientificName', 'imageUrl',
+          'location', 'environmentalPreferences', 'currentTwinState',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'species', 'scientificName', 'imageUrl',
+          'dateAdded', 'location', 'estimatedAgeMonths', 'notes',
+          'environmentalPreferences', 'currentTwinState',
+          'createdAt', 'updatedAt', 'isDemo'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.species is string && data.species.size() >= 1 && data.species.size() <= 120
+        && data.scientificName is string && data.scientificName.size() <= 140
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && isOptionalBoundedString(data, 'dateAdded', 64)
+        && data.location is string && data.location.size() <= 160
+        && isOptionalNumberRange(data, 'estimatedAgeMonths', 0, 1200)
+        && isOptionalBoundedString(data, 'notes', 1000)
+        && data.environmentalPreferences is map
+        && data.currentTwinState is map
+        && (!('isDemo' in data) || data.isDemo is bool)
+        && isValidTimestampString(data.createdAt)
+        && isValidTimestampString(data.updatedAt);
+    }
+
+    function isValidObservation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'plantId', 'healthEstimate', 'confidence', 'riskLevel', 'source', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'plantId', 'imageUrl', 'visibleSymptoms', 'observations',
+          'hypotheses', 'uncertaintyNotes', 'aiAnalysis', 'healthEstimate',
+          'confidence', 'riskLevel', 'source', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.plantId)
+        && isOptionalBoundedString(data, 'imageUrl', 500)
+        && (!('visibleSymptoms' in data) || isValidBoundedList(data.visibleSymptoms, 20))
+        && (!('observations' in data) || isValidBoundedList(data.observations, 20))
+        && (!('hypotheses' in data) || isValidBoundedList(data.hypotheses, 20))
+        && isOptionalBoundedString(data, 'uncertaintyNotes', 1200)
+        && (!('aiAnalysis' in data) || data.aiAnalysis is map)
+        && data.healthEstimate is number && data.healthEstimate >= 0 && data.healthEstimate <= 100
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 1
+        && data.riskLevel in ['low', 'moderate', 'high']
+        && data.source in ['live_gemini', 'live_gemini_plus_plantnet', 'demo_mode', 'user_input']
+        && isValidTimestampString(data.createdAt);
+    }
+
+    function isValidCareLog(data) {
+      return data.keys().hasAll(['ownerId', 'plantId', 'activityType', 'notes', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'plantId', 'activityType', 'notes', 'quantityMl', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.plantId)
+        && data.activityType in ['watering', 'misting', 'fertilizing', 'pruning', 'repotting', 'relocation', 'inspection']
+        && data.notes is string && data.notes.size() <= 600
+        && isOptionalNumberRange(data, 'quantityMl', 0, 50000)
+        && isValidTimestampString(data.createdAt);
+    }
+
+    function isValidEnvironmentLog(data) {
+      return data.keys().hasAll(['ownerId', 'plantId', 'temperatureC', 'humidityPct', 'source', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'plantId', 'temperatureC', 'humidityPct', 'soilMoisturePct',
+          'lightLevel', 'weatherSummary', 'locationLabel', 'source', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.plantId)
+        && data.temperatureC is number && data.temperatureC >= -20 && data.temperatureC <= 65
+        && data.humidityPct is number && data.humidityPct >= 0 && data.humidityPct <= 100
+        && isOptionalNumberRange(data, 'soilMoisturePct', 0, 100)
+        && (!('lightLevel' in data) || data.lightLevel in ['low', 'medium_indirect', 'bright_indirect', 'direct_sun'])
+        && isOptionalBoundedString(data, 'weatherSummary', 160)
+        && isOptionalBoundedString(data, 'locationLabel', 160)
+        && data.source in ['sensor', 'user_input', 'ai_estimate', 'weather_api', 'demo_seed']
+        && isValidTimestampString(data.createdAt);
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll([
+          'ownerId', 'plantId', 'category', 'title', 'severity',
+          'reason', 'recommendedAction', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'plantId', 'category', 'title', 'severity',
+          'reason', 'supportingObservations', 'recommendedAction',
+          'confidence', 'uncertaintyNote', 'dataSource', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.plantId)
+        && data.category is string && data.category.size() <= 64
+        && data.title is string && data.title.size() <= 160
+        && data.severity in ['low', 'moderate', 'high']
+        && data.reason is string && data.reason.size() <= 800
+        && (!('supportingObservations' in data) || isValidBoundedList(data.supportingObservations, 12))
+        && data.recommendedAction is string && data.recommendedAction.size() <= 800
+        && isOptionalNumberRange(data, 'confidence', 0, 1)
+        && isOptionalBoundedString(data, 'uncertaintyNote', 600)
+        && isOptionalBoundedString(data, 'dataSource', 40)
+        && data.status in ['active', 'acknowledged', 'resolved']
+        && isValidTimestampString(data.createdAt)
+        && isValidTimestampString(data.updatedAt);
+    }
+
+    function isValidSimulation(data) {
+      return data.keys().hasAll(['ownerId', 'plantId', 'scenario', 'inputs', 'trajectory', 'riskShift', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'plantId', 'scenario', 'scenarioLabel', 'inputs',
+          'currentConditions', 'trajectory', 'outcomeSummary', 'riskShift',
+          'riskChanges', 'recommendedAction', 'uncertaintyDisclaimer',
+          'aiExplanation', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.plantId)
+        && data.scenario is string && data.scenario.size() <= 64
+        && data.inputs is map
+        && data.trajectory is list && data.trajectory.size() <= 16
+        && data.riskShift in ['improved', 'unchanged', 'elevated', 'critical']
+        && isValidTimestampString(data.createdAt);
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'messages', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'plantId', 'title', 'messages', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && (!('plantId' in data) || data.plantId == null || (data.plantId is string && data.plantId.size() <= 128))
+        && data.title is string && data.title.size() <= 160
+        && data.messages is list && data.messages.size() <= 60
+        && isValidTimestampString(data.updatedAt);
+    }
+
+    function isValidJournalEntry(data) {
+      return data.keys().hasAll(['ownerId', 'plantId', 'notes', 'activityType', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'plantId', 'imageUrl', 'notes', 'activityType', 'leafCountEstimate', 'heightCm', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.plantId)
+        && isOptionalBoundedString(data, 'imageUrl', 500)
+        && data.notes is string && data.notes.size() <= 1200
+        && data.activityType is string && data.activityType.size() <= 40
+        && isOptionalNumberRange(data, 'leafCountEstimate', 0, 5000)
+        && isOptionalNumberRange(data, 'heightCm', 0, 1000)
+        && isValidTimestampString(data.createdAt);
+    }
+
+    function ownsParentPlant(plantId) {
+      return exists(/databases/$(database)/documents/plants/$(plantId))
+        && get(/databases/$(database)/documents/plants/$(plantId)).data.ownerId == request.auth.uid;
+    }
+
+    // Users (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'defaultLocation', 'temperatureUnit',
+          'reminderLeadHours', 'showScientificNames', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Plants (Digital Twins)
+    match /plants/{plantId} {
+      allow get: if isValidId(plantId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(plantId) && isSignedIn() && isValidPlantProfile(incoming());
+      allow update: if isValidId(plantId) && isOwner(existing().ownerId) && isValidPlantProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'species', 'scientificName', 'imageUrl', 'location',
+          'estimatedAgeMonths', 'notes', 'environmentalPreferences',
+          'currentTwinState', 'updatedAt'
+        ]);
+      allow delete: if isValidId(plantId) && isOwner(existing().ownerId);
+    }
+
+    // Observations
+    match /observations/{observationId} {
+      allow get: if isValidId(observationId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(observationId) && isSignedIn() && isValidObservation(incoming()) && ownsParentPlant(incoming().plantId);
+      allow delete: if isValidId(observationId) && isOwner(existing().ownerId);
+    }
+
+    // Care logs
+    match /careLogs/{careLogId} {
+      allow get: if isValidId(careLogId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(careLogId) && isSignedIn() && isValidCareLog(incoming()) && ownsParentPlant(incoming().plantId);
+      allow delete: if isValidId(careLogId) && isOwner(existing().ownerId);
+    }
+
+    // Environment logs
+    match /environmentLogs/{environmentLogId} {
+      allow get: if isValidId(environmentLogId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(environmentLogId) && isSignedIn() && isValidEnvironmentLog(incoming()) && ownsParentPlant(incoming().plantId);
+      allow delete: if isValidId(environmentLogId) && isOwner(existing().ownerId);
+    }
+
+    // Alerts
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(alertId) && isSignedIn() && isValidAlert(incoming()) && ownsParentPlant(incoming().plantId);
+      allow update: if isValidId(alertId) && isOwner(existing().ownerId) && isValidAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().plantId == existing().plantId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(alertId) && isOwner(existing().ownerId);
+    }
+
+    // Simulations
+    match /simulations/{simulationId} {
+      allow get: if isValidId(simulationId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(simulationId) && isSignedIn() && isValidSimulation(incoming()) && ownsParentPlant(incoming().plantId);
+      allow delete: if isValidId(simulationId) && isOwner(existing().ownerId);
+    }
+
+    // Conversations
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(conversationId) && isSignedIn() && isValidConversation(incoming());
+      allow update: if isValidId(conversationId) && isOwner(existing().ownerId) && isValidConversation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'messages', 'plantId', 'updatedAt']);
+      allow delete: if isValidId(conversationId) && isOwner(existing().ownerId);
+    }
+
+    // Growth Journal
+    match /growthJournal/{entryId} {
+      allow get: if isValidId(entryId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(entryId) && isSignedIn() && isValidJournalEntry(incoming()) && ownsParentPlant(incoming().plantId);
+      allow delete: if isValidId(entryId) && isOwner(existing().ownerId);
+    }
+  }
+}

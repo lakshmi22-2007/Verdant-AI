@@ -1,0 +1,6 @@
+{
+  "name": "VERDANT AI",
+  "description": "AI-powered plant digital twin and predictive plant intelligence platform. Monitor plant health, run explainable risk forecasts, simulate care scenarios, and chat with a context-aware plant care copilot.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
